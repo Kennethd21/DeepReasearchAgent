@@ -1,14 +1,4 @@
-"""Enhanced Streamlit UI for the Deep Research Agent.
 
-Features added:
-- Dark theme + custom CSS
-- Live research timeline with timestamps
-- Citation analytics (bar chart of most cited domains)
-- Token usage counter
-- PDF export via reportlab
-- Agent graph visualization
-- Research depth: quick / standard / deep
-"""
 
 import os
 import re
