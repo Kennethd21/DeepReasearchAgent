@@ -18,3 +18,4 @@ ENV PYTHONPATH=/app
 # Default: run the Streamlit UI
 EXPOSE 8501 8000
 CMD ["streamlit", "run", "src/ui/streamlit_app.py", "--server.address=0.0.0.0", "--server.port=8501"]
+

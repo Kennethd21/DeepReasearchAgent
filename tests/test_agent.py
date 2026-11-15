@@ -112,3 +112,4 @@ class TestSemanticCache:
         result = cache.lookup("completely novel query")
         # Without stored data, should be None (or None if chromadb not installed)
         assert result is None
+

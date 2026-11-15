@@ -31,3 +31,4 @@ class TestResearchEndpoint:
     def test_research_rejects_invalid_depth(self):
         resp = client.post("/research", json={"query": "a valid query", "depth": "superdeep"})
         assert resp.status_code == 422
+

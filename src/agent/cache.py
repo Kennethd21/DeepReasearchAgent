@@ -113,3 +113,4 @@ _cache = SemanticCache()
 
 def get_cache() -> SemanticCache:
     return _cache
+

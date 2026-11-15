@@ -55,3 +55,4 @@ def pdf_source(url: str) -> Optional[Source]:
         title=f"PDF: {url.split('/')[-1]}",
         snippet=text[:500],
     )
+
