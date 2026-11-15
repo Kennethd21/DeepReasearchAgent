@@ -1,11 +1,30 @@
-.env
+# Python
 __pycache__/
-*.pyc
-.pytest_cache/
-outputs/*.md
-outputs/*.json
-.venv/
-venv/
+*.py[cod]
 *.egg-info/
 dist/
 build/
+.venv/
+venv/
+
+# Environment
+.env
+
+# IDE
+.vscode/
+.idea/
+
+# Outputs
+outputs/*.md
+outputs/*.json
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Testing
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/

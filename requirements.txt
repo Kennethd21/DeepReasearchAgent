@@ -1,7 +1,38 @@
+# Core AI
 langgraph>=0.2.0
 langchain>=0.3.0
 langchain-google-genai>=2.0.0
 tavily-python>=0.5.0
+
+# Web UI
 streamlit>=1.38.0
-python-dotenv>=1.0.0
+
+# API backend
+fastapi>=0.115.0
+uvicorn>=0.30.0
+
+# Data
 pydantic>=2.0.0
+python-dotenv>=1.0.0
+pandas>=2.0.0
+altair>=5.0.0
+
+# PDF extraction (optional — agent can extract PDFs from the web)
+pdfminer.six>=20221105
+requests>=2.31.0
+
+# Semantic caching (optional)
+chromadb>=0.5.0
+
+# PDF report export (optional)
+reportlab>=4.0
+
+# Dev / Testing
+pytest>=8.0.0
+pytest-mock>=3.12.0
+httpx>=0.27.0
+ruff>=0.5.0
+mypy>=1.10.0
+
+# Visualization
+graphviz>=0.20
