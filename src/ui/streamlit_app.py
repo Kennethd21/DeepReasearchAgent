@@ -8,6 +8,7 @@ import time
 from collections import Counter
 from datetime import datetime
 from pathlib import Path
+from typing import cast
 
 import altair as alt
 import pandas as pd
@@ -20,6 +21,8 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 load_dotenv()
+
+from src.agent.state import ResearchState  # noqa: E402 - needs sys.path setup above
 
 # ── Page config ──────────────────────────────────────────────────
 st.set_page_config(
@@ -173,6 +176,11 @@ def generate_pdf(report: str) -> bytes | None:
 
 
 # ── Research runner (with timeline + metrics) ────────────────────
+def _merge_state(state: ResearchState, update: dict) -> None:
+    """Apply a graph node's partial update to the accumulated state."""
+    state.update(cast(ResearchState, update))
+
+
 def run_research(query: str, depth: str = "standard"):
     from src.agent.graph import (
         decompose_query,
@@ -180,7 +188,6 @@ def run_research(query: str, depth: str = "standard"):
         search_node,
         synthesize_node,
     )
-    from src.agent.state import ResearchState
 
     depth_map = {"quick": 2, "standard": 3, "deep": 5}
     max_iter = depth_map.get(depth, 3)
@@ -209,7 +216,7 @@ def run_research(query: str, depth: str = "standard"):
             timeline.append(("Decompose", datetime.now(), None))
             st.write("📋 Decomposing query into sub-queries...")
             state = decompose_query(initial_state)
-            initial_state.update(state)
+            _merge_state(initial_state, state)
             dt = round(time.time() - t0, 1)
             timeline[-1] = ("Decompose", timeline[-1][1], f"{dt}s")
 
@@ -225,12 +232,12 @@ def run_research(query: str, depth: str = "standard"):
                 timeline.append((f"Search #{i+1}", datetime.now(), None))
                 st.write(f"\n🔍 Searching: {sub_q}")
                 search_result = search_node(initial_state)
-                initial_state.update(search_result)
+                _merge_state(initial_state, search_result)
                 n_sources = len(search_result.get("sources", []))
                 st.write(f"  ✓ Found {n_sources} sources")
 
                 eval_result = evaluate_node(initial_state)
-                initial_state.update(eval_result)
+                _merge_state(initial_state, eval_result)
                 dt = round(time.time() - loop_start, 1)
                 timeline[-1] = (f"Search #{i+1}", timeline[-1][1], f"{dt}s")
 
@@ -242,16 +249,17 @@ def run_research(query: str, depth: str = "standard"):
             timeline.append(("Synthesize", datetime.now(), None))
             st.write("\n📝 Synthesizing research report...")
             synth_result = synthesize_node(initial_state)
-            initial_state.update(synth_result)
+            _merge_state(initial_state, synth_result)
             dt = round(time.time() - t0, 1)
             timeline[-1] = ("Synthesize", timeline[-1][1], f"{dt}s")
 
             status_container.update(label="✅ Research complete!", state="complete")
 
         total_time = round(time.time() - t0, 2)
-        initial_state["_timeline"] = timeline
-        initial_state["_total_time"] = total_time
-        return initial_state
+        result: dict = dict(initial_state)
+        result["_timeline"] = timeline
+        result["_total_time"] = total_time
+        return result
 
     except Exception as e:
         status_container.update(label=f"❌ Error: {e!s}", state="error")

@@ -1,6 +1,7 @@
 """LangGraph StateGraph for the deep research agent."""
 
 import os
+from typing import Literal
 
 from dotenv import load_dotenv
 from langchain_google_genai import ChatGoogleGenerativeAI
@@ -69,8 +70,10 @@ Do not include any explanation."""
 
 
 def search_node(state: ResearchState) -> dict:
-    """Execute search for current sub-query."""
-    query = state["current_sub_query"]
+    """Execute search for the sub-query of the current iteration."""
+    sub_queries = state["sub_queries"]
+    idx = min(state["iteration"], len(sub_queries) - 1) if sub_queries else 0
+    query = sub_queries[idx] if sub_queries else state["current_sub_query"]
     
     try:
         sources = search(query, max_results=3)
@@ -82,6 +85,7 @@ def search_node(state: ResearchState) -> dict:
         return {
             "findings": [findings_text],
             "sources": sources,
+            "current_sub_query": query,
             "iteration": state["iteration"] + 1,
             "status": "searched"
         }
@@ -89,6 +93,7 @@ def search_node(state: ResearchState) -> dict:
         return {
             "findings": [f"Search error for '{query}': {e!s}"],
             "sources": [],
+            "current_sub_query": query,
             "iteration": state["iteration"] + 1,
             "status": "search_error"
         }
@@ -150,17 +155,11 @@ Use inline citations [n] when referencing specific information."""
     }
 
 
-def should_continue(state: ResearchState) -> dict[str, str]:
+def should_continue(state: ResearchState) -> Literal["search", "synthesize"]:
     """Decide whether to continue searching or synthesize."""
-    sub_queries_remaining = state["iteration"] < len(state["sub_queries"])
-    
-    if sub_queries_remaining and state["status"] != "synthesize":
-        idx = min(state["iteration"], len(state["sub_queries"]) - 1)
-        return {
-            "current_sub_query": state["sub_queries"][idx],
-            "next": "search"
-        }
-    return {"next": "synthesize"}
+    if state["iteration"] < len(state["sub_queries"]) and state["status"] != "synthesize":
+        return "search"
+    return "synthesize"
 
 
 def build_graph() -> CompiledStateGraph:
