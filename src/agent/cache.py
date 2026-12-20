@@ -7,6 +7,7 @@ Falls back gracefully if chromadb is not installed.
 import hashlib
 import json
 import time
+from typing import Any
 
 try:
     import chromadb
@@ -20,8 +21,9 @@ class SemanticCache:
 
     def __init__(self, collection_name: str = "search_cache", ttl_seconds: int = 3600):
         self.ttl = ttl_seconds
-        self._client = None
-        self._collection = None
+        # ChromaDB objects are dynamically typed; keep the optional dependency untyped.
+        self._client: Any = None
+        self._collection: Any = None
 
         if CHROMA_AVAILABLE:
             self._client = chromadb.Client()
@@ -63,23 +65,39 @@ class SemanticCache:
                 include=["documents", "metadatas", "distances"],
             )
 
-            if not results["documents"] or not results["documents"][0]:
+            documents = results["documents"]
+            distances = results["distances"]
+            metadatas = results["metadatas"]
+
+            if not documents or not documents[0]:
+                return None
+            if not distances or not distances[0]:
+                return None
+            if not metadatas or not metadatas[0]:
                 return None
 
-            distance = results["distances"][0][0]  # cosine distance
+            distance = distances[0][0]  # cosine distance
             similarity = 1 - distance
 
             if similarity < threshold:
                 return None
 
-            meta = results["metadatas"][0][0]
+            meta = metadatas[0][0]
 
             # Check TTL
-            cached_at = float(meta.get("cached_at", 0))
+            cached_at_value = meta.get("cached_at", 0)
+            cached_at = (
+                float(cached_at_value)
+                if isinstance(cached_at_value, (str, int, float))
+                else 0.0
+            )
             if time.time() - cached_at > self.ttl:
                 return None
 
-            return json.loads(meta.get("sources_json", "[]"))
+            sources_json = meta.get("sources_json", "[]")
+            if not isinstance(sources_json, str):
+                return None
+            return json.loads(sources_json)
 
         except Exception:
             return None
