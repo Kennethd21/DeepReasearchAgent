@@ -65,15 +65,17 @@ class SemanticCache:
                 include=["documents", "metadatas", "distances"],
             )
 
-            documents = results["documents"]
-            distances = results["distances"]
-            metadatas = results["metadatas"]
+            # Guard Chroma result fields mypy sees with stubs.
+            documents = results.get("documents")
+            if not isinstance(documents, list) or not documents or not documents[0]:
+                return None
 
-            if not documents or not documents[0]:
+            distances = results.get("distances")
+            if not isinstance(distances, list) or not distances or not distances[0]:
                 return None
-            if not distances or not distances[0]:
-                return None
-            if not metadatas or not metadatas[0]:
+
+            metadatas = results.get("metadatas")
+            if not isinstance(metadatas, list) or not metadatas or not metadatas[0]:
                 return None
 
             distance = distances[0][0]  # cosine distance
@@ -86,11 +88,15 @@ class SemanticCache:
 
             # Check TTL
             cached_at_value = meta.get("cached_at", 0)
-            cached_at = (
-                float(cached_at_value)
-                if isinstance(cached_at_value, (str, int, float))
-                else 0.0
-            )
+            if isinstance(cached_at_value, str):
+                try:
+                    cached_at = float(cached_at_value)
+                except ValueError:
+                    cached_at = 0.0
+            elif isinstance(cached_at_value, (int, float)):
+                cached_at = float(cached_at_value)
+            else:
+                cached_at = 0.0
             if time.time() - cached_at > self.ttl:
                 return None
 
