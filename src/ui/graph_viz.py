@@ -1,8 +1,10 @@
 '''graph_viz.py
 Utility to render the LangGraph StateGraph as a GraphViz SVG for Streamlit.
 ''' 
+from collections.abc import Iterable
+
 import graphviz
-from typing import Iterable
+
 
 def render_graph(nodes: Iterable[str], edges: Iterable[tuple[str, str]]) -> str:
     """Return an SVG string representing the graph.

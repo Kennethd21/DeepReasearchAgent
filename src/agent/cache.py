@@ -7,7 +7,6 @@ Falls back gracefully if chromadb is not installed.
 import hashlib
 import json
 import time
-from typing import Optional
 
 try:
     import chromadb
@@ -35,7 +34,7 @@ class SemanticCache:
     def enabled(self) -> bool:
         return self._collection is not None
 
-    def lookup(self, query: str, threshold: float = 0.85) -> Optional[list[dict]]:
+    def lookup(self, query: str, threshold: float = 0.85) -> list[dict] | None:
         """Return cached results if a semantically similar query exists.
 
         Parameters
@@ -53,8 +52,12 @@ class SemanticCache:
         if not self.enabled:
             return None
 
+        collection = self._collection
+        if collection is None:
+            return None
+
         try:
-            results = self._collection.query(
+            results = collection.query(
                 query_texts=[query],
                 n_results=1,
                 include=["documents", "metadatas", "distances"],
@@ -86,10 +89,14 @@ class SemanticCache:
         if not self.enabled:
             return
 
+        collection = self._collection
+        if collection is None:
+            return
+
         doc_id = hashlib.sha256(query.encode()).hexdigest()[:16]
 
         try:
-            self._collection.upsert(
+            collection.upsert(
                 ids=[doc_id],
                 documents=[query],
                 metadatas=[{

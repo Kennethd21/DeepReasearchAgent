@@ -2,20 +2,17 @@
 
 import os
 import time
-import asyncio
 from datetime import datetime
-from typing import Optional
 
-from fastapi import FastAPI, HTTPException, BackgroundTasks
-from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import StreamingResponse
-from pydantic import BaseModel, Field
 from dotenv import load_dotenv
+from fastapi import BackgroundTasks, FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, Field
+
+from src.agent.graph import build_graph
+from src.agent.models import ResearchReport, SourceModel
 
 load_dotenv()
-
-from src.agent.graph import build_graph, decompose_query, search_node, evaluate_node, synthesize_node
-from src.agent.models import ResearchReport, SourceModel
 
 # ── App setup ────────────────────────────────────────────────────
 app = FastAPI(

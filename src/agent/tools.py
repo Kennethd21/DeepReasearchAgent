@@ -1,7 +1,7 @@
 """Tavily search tool for the research agent."""
 
 import os
-from typing import List
+
 from tavily import TavilyClient
 
 from .state import Source
@@ -15,7 +15,7 @@ def get_tavily_client() -> TavilyClient:
     return TavilyClient(api_key=api_key)
 
 
-def search(query: str, max_results: int = 5) -> List[Source]:
+def search(query: str, max_results: int = 5) -> list[Source]:
     """Search the web using Tavily and return structured results."""
     client = get_tavily_client()
     
@@ -26,7 +26,7 @@ def search(query: str, max_results: int = 5) -> List[Source]:
         include_answer=False
     )
     
-    sources: List[Source] = []
+    sources: list[Source] = []
     for result in response.get("results", []):
         sources.append(Source(
             url=result.get("url", ""),
@@ -37,7 +37,7 @@ def search(query: str, max_results: int = 5) -> List[Source]:
     return sources
 
 
-def format_sources(sources: List[Source], start_index: int = 1) -> str:
+def format_sources(sources: list[Source], start_index: int = 1) -> str:
     """Format sources as numbered reference list."""
     lines = []
     for i, source in enumerate(sources, start=start_index):

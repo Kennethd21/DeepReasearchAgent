@@ -1,7 +1,8 @@
 """Allow running agent as module: python -m src.agent"""
 
-from .graph import run_research
 import sys
+
+from .graph import run_research
 
 if __name__ == "__main__":
     if len(sys.argv) < 2:

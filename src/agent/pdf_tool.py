@@ -2,13 +2,13 @@
 
 import os
 import tempfile
-import requests
-from typing import Optional
+
+import requests  # type: ignore[import-untyped]
 
 from .state import Source
 
 
-def fetch_pdf_text(url: str, max_chars: int = 5000) -> Optional[str]:
+def fetch_pdf_text(url: str, max_chars: int = 5000) -> str | None:
     """Download a PDF from *url* and return its extracted text.
 
     Returns None on any failure (network, parsing, etc.) so the
@@ -45,7 +45,7 @@ def fetch_pdf_text(url: str, max_chars: int = 5000) -> Optional[str]:
         return None
 
 
-def pdf_source(url: str) -> Optional[Source]:
+def pdf_source(url: str) -> Source | None:
     """Extract a PDF and wrap its content as a Source dict."""
     text = fetch_pdf_text(url)
     if not text:

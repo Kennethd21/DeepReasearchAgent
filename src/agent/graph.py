@@ -1,15 +1,24 @@
 """LangGraph StateGraph for the deep research agent."""
 
 import os
-from typing import Literal
+
 from dotenv import load_dotenv
 from langchain_google_genai import ChatGoogleGenerativeAI
-from langgraph.graph import StateGraph, END
+from langgraph.graph import END, StateGraph
+from langgraph.graph.state import CompiledStateGraph
 
-from .state import ResearchState, Source
-from .tools import search, format_sources
+from .state import ResearchState
+from .tools import format_sources, search
 
 load_dotenv()
+
+
+def _message_text(message) -> str:
+    """Extract plain text from an LLM response (content may be a string or blocks)."""
+    content = message.content
+    if isinstance(content, str):
+        return content
+    return "".join(block if isinstance(block, str) else str(block) for block in content)
 
 
 def get_llm(temperature: float = 0.3) -> ChatGoogleGenerativeAI:
@@ -36,7 +45,7 @@ Return ONLY the sub-queries, one per line, prefixed with numbers (1. 2. 3.).
 Do not include any explanation."""
     
     response = llm.invoke(prompt)
-    lines = response.content.strip().split("\n")
+    lines = _message_text(response).strip().split("\n")
     
     sub_queries = []
     for line in lines:
@@ -78,7 +87,7 @@ def search_node(state: ResearchState) -> dict:
         }
     except Exception as e:
         return {
-            "findings": [f"Search error for '{query}': {str(e)}"],
+            "findings": [f"Search error for '{query}': {e!s}"],
             "sources": [],
             "iteration": state["iteration"] + 1,
             "status": "search_error"
@@ -90,7 +99,6 @@ def evaluate_node(state: ResearchState) -> dict:
     llm = get_llm()
     
     all_findings = "\n".join(state["findings"])
-    sources_text = format_sources(state["sources"])
     
     prompt = f"""Based on these research findings, evaluate if we have enough information.
 
@@ -103,7 +111,7 @@ Respond with exactly one word:
 - "synthesize" if we have enough to write the report"""
     
     response = llm.invoke(prompt)
-    decision = response.content.strip().lower()
+    decision = _message_text(response).strip().lower()
     
     return {"status": decision}
 
@@ -137,12 +145,12 @@ Use inline citations [n] when referencing specific information."""
     response = llm.invoke(prompt)
     
     return {
-        "report": response.content,
+        "report": _message_text(response),
         "status": "completed"
     }
 
 
-def should_continue(state: ResearchState) -> Literal["search", "synthesize"]:
+def should_continue(state: ResearchState) -> dict[str, str]:
     """Decide whether to continue searching or synthesize."""
     sub_queries_remaining = state["iteration"] < len(state["sub_queries"])
     
@@ -155,7 +163,7 @@ def should_continue(state: ResearchState) -> Literal["search", "synthesize"]:
     return {"next": "synthesize"}
 
 
-def build_graph() -> StateGraph:
+def build_graph() -> CompiledStateGraph:
     """Build the LangGraph research agent."""
     workflow = StateGraph(ResearchState)
     

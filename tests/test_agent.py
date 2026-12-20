@@ -1,10 +1,12 @@
 """Unit tests for the research agent graph and models."""
 
-import pytest
-from unittest.mock import patch, MagicMock
+from unittest.mock import patch
 
+import pytest
+from pydantic import ValidationError
+
+from src.agent.models import EvaluationDecision, ResearchReport, SourceModel
 from src.agent.state import ResearchState, Source
-from src.agent.models import SourceModel, ResearchReport, EvaluationDecision
 
 
 # ── Model tests ──────────────────────────────────────────────────
@@ -59,7 +61,7 @@ class TestEvaluationDecision:
         assert d.confidence == 0.9
 
     def test_invalid_decision(self):
-        with pytest.raises(Exception):
+        with pytest.raises(ValidationError):
             EvaluationDecision(decision="invalid")
 
 

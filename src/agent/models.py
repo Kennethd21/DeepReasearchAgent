@@ -1,8 +1,8 @@
 """Enhanced Pydantic models for structured, validated outputs."""
 
-from pydantic import BaseModel, Field, HttpUrl
-from typing import Optional
 from datetime import datetime
+
+from pydantic import BaseModel, Field
 
 
 class SourceModel(BaseModel):

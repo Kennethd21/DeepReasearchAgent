@@ -1,19 +1,18 @@
 
 
+import json
 import os
 import re
-import json
+import sys
 import time
+from collections import Counter
 from datetime import datetime
 from pathlib import Path
-from collections import Counter
 
-import streamlit as st
-import pandas as pd
 import altair as alt
+import pandas as pd
+import streamlit as st
 from dotenv import load_dotenv
-import sys
-from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
@@ -103,13 +102,14 @@ st.markdown("""
 
 
 # ── Session state ────────────────────────────────────────────────
-for key, default in {
+session_defaults: dict[str, object] = {
     "history": [],
     "report": None,
     "sources": [],
     "metrics": {},
     "timeline_events": [],
-}.items():
+}
+for key, default in session_defaults.items():
     if key not in st.session_state:
         st.session_state[key] = default
 
@@ -143,10 +143,11 @@ def extract_citation_domains(report: str, sources: list) -> dict[str, int]:
 def generate_pdf(report: str) -> bytes | None:
     """Best-effort PDF generation. Returns None if reportlab is missing."""
     try:
+        import io
+
         from reportlab.lib.pagesizes import A4
         from reportlab.lib.styles import getSampleStyleSheet
-        from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer
-        import io
+        from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer
 
         buf = io.BytesIO()
         doc = SimpleDocTemplate(buf, pagesize=A4)
@@ -174,15 +175,17 @@ def generate_pdf(report: str) -> bytes | None:
 # ── Research runner (with timeline + metrics) ────────────────────
 def run_research(query: str, depth: str = "standard"):
     from src.agent.graph import (
-        build_graph, decompose_query, search_node,
-        evaluate_node, synthesize_node,
+        decompose_query,
+        evaluate_node,
+        search_node,
+        synthesize_node,
     )
+    from src.agent.state import ResearchState
 
     depth_map = {"quick": 2, "standard": 3, "deep": 5}
     max_iter = depth_map.get(depth, 3)
 
-    graph = build_graph()
-    initial_state = {
+    initial_state: ResearchState = {
         "query": query,
         "sub_queries": [],
         "current_sub_query": "",
@@ -195,7 +198,7 @@ def run_research(query: str, depth: str = "standard"):
         "error": "",
     }
 
-    timeline = []
+    timeline: list[tuple[str, datetime, str | None]] = []
     t0 = time.time()
 
     status_container = st.status("🔬 Researching...", expanded=True)
@@ -251,7 +254,7 @@ def run_research(query: str, depth: str = "standard"):
         return initial_state
 
     except Exception as e:
-        status_container.update(label=f"❌ Error: {str(e)}", state="error")
+        status_container.update(label=f"❌ Error: {e!s}", state="error")
         raise
 
 
@@ -286,7 +289,7 @@ def main():
             st.caption("No previous runs")
 
         st.divider()
-        st.header("ℹ️ About")
+        st.header("ℹ️ About")  # noqa: RUF001 - info icon is intentional
         st.markdown("""
         **v2.0** — Enhanced edition
         - 🎯 Deep/Standard/Quick modes
@@ -354,7 +357,7 @@ def main():
         if st.session_state.timeline_events:
             with st.expander("⏱ Research Timeline", expanded=False):
                 cols = st.columns(len(st.session_state.timeline_events))
-                for col, (label, ts, dur) in zip(cols, st.session_state.timeline_events):
+                for col, (label, ts, dur) in zip(cols, st.session_state.timeline_events, strict=False):
                     with col:
                         st.markdown(f"**{label}**")
                         st.caption(f"{ts:%H:%M:%S}" if ts else "")
@@ -456,7 +459,7 @@ def main():
         # Save button
         if st.button("💾 Save to outputs/ folder", use_container_width=True):
             q = st.session_state.history[-1]["query"] if st.session_state.history else "research"
-            rp, sp = save_outputs(q, st.session_state.report, st.session_state.sources)
+            rp, _sp = save_outputs(q, st.session_state.report, st.session_state.sources)
             st.success(f"Saved to `{rp}`")
 
 
